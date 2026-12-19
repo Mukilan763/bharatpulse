@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --bp-bg: #F7F5F0;
+  --bp-surface: #FFFFFF;
+  --bp-subtle: #FAF9F6;
+  --bp-hover: #EFECE4;
+  --bp-border: #E8E4DC;
+  --bp-border-soft: #F0ECE4;
+  --bp-border-hover: #D6CFC2;
+  --bp-text: #18181B;
+  --bp-text-muted: #71717A;
+  --bp-accent: #EA580C;
+  --bp-accent-soft: #FFF7ED;
+}
+
+[data-theme="sand"] {
+  --bp-bg: #FBF4E8;
+  --bp-surface: #FFFDF9;
+  --bp-subtle: #F7EFE0;
+  --bp-hover: #EFE3CE;
+  --bp-border: #E6D8C0;
+  --bp-border-soft: #EFE4D0;
+  --bp-border-hover: #D4BFA0;
+  --bp-text: #271E14;
+  --bp-text-muted: #7A6752;
+  --bp-accent: #C2410C;
+  --bp-accent-soft: #FFEDD5;
+}
+
+[data-theme="monsoon"] {
+  --bp-bg: #EEF6F3;
+  --bp-surface: #FFFFFF;
+  --bp-subtle: #F5FAF8;
+  --bp-hover: #E2EFEA;
+  --bp-border: #D5E5DF;
+  --bp-border-soft: #E6F0EC;
+  --bp-border-hover: #B7D3C9;
+  --bp-text: #132A24;
+  --bp-text-muted: #4E6B62;
+  --bp-accent: #0D9488;
+  --bp-accent-soft: #F0FDFA;
+}
+
+[data-theme="indigo"] {
+  --bp-bg: #F1F2FA;
+  --bp-surface: #FFFFFF;
+  --bp-subtle: #F7F8FC;
+  --bp-hover: #E5E7F5;
+  --bp-border: #DCDFF0;
+  --bp-border-soft: #E9EBF6;
+  --bp-border-hover: #C0C6E4;
+  --bp-text: #1E1B4B;
+  --bp-text-muted: #5B5E82;
+  --bp-accent: #4F46E5;
+  --bp-accent-soft: #EEF2FF;
+}
+
+[data-theme="dark"] {
+  --bp-bg: #0E1419;
+  --bp-surface: #172028;
+  --bp-subtle: #1E2933;
+  --bp-hover: #253340;
+  --bp-border: #2B3946;
+  --bp-border-soft: #24313D;
+  --bp-border-hover: #3D5061;
+  --bp-text: #F1F5F9;
+  --bp-text-muted: #94A3B8;
+  --bp-accent: #F97316;
+  --bp-accent-soft: rgba(249, 115, 22, 0.14);
+}
+
+[data-theme="midnight"] {
+  --bp-bg: #070B14;
+  --bp-surface: #101726;
+  --bp-subtle: #162033;
+  --bp-hover: #1E2B42;
+  --bp-border: #24324B;
+  --bp-border-soft: #1C273D;
+  --bp-border-hover: #354A6E;
+  --bp-text: #F8FAFC;
+  --bp-text-muted: #94A3B8;
+  --bp-accent: #38BDF8;
+  --bp-accent-soft: rgba(56, 189, 248, 0.14);
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bp-bg);
+    color: var(--bp-text);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  code, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+}
+
+/* Tactile card & button feel */
+.tactile-card {
+  background-color: var(--bp-surface);
+  border: 1px solid var(--bp-border);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 12px rgba(24, 24, 27, 0.03);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 160ms ease,
+              background-color 200ms ease;
+}
+
+.tactile-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--bp-border-hover);
+  box-shadow: 0 6px 20px rgba(24, 24, 27, 0.08), 0 2px 6px rgba(24, 24, 27, 0.04);
+}
+
+.tactile-btn {
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background-color 140ms ease,
+              box-shadow 140ms ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Light-tinted surface adaptation for Sand, Monsoon, Indigo */
+[data-theme="sand"] .bg-\[\#F7F5F0\],
+[data-theme="monsoon"] .bg-\[\#F7F5F0\],
+[data-theme="indigo"] .bg-\[\#F7F5F0\] {
+  background-color: var(--bp-bg) !important;
+}
+
+[data-theme="sand"] .bg-\[\#FAF9F6\],
+[data-theme="monsoon"] .bg-\[\#FAF9F6\],
+[data-theme="indigo"] .bg-\[\#FAF9F6\] {
+  background-color: var(--bp-subtle) !important;
+}
+
+/* Dark & Midnight adaptive overrides */
+[data-theme="dark"] .bg-\[\#F7F5F0\],
+[data-theme="dark"] .bg-\[\#F7F5F0\]\/90,
+[data-theme="midnight"] .bg-\[\#F7F5F0\],
+[data-theme="midnight"] .bg-\[\#F7F5F0\]\/90 {
+  background-color: var(--bp-bg) !important;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/70,
+[data-theme="dark"] .bg-white\/50,
+[data-theme="midnight"] .bg-white,
+[data-theme="midnight"] .bg-white\/70,
+[data-theme="midnight"] .bg-white\/50 {
+  background-color: var(--bp-surface) !important;
+}
+
+[data-theme="dark"] .bg-\[\#FAF9F6\],
+[data-theme="midnight"] .bg-\[\#FAF9F6\] {
+  background-color: var(--bp-subtle) !important;
+}
+
+[data-theme="dark"] .hover\:bg-\[\#EFECE4\]:hover,
+[data-theme="dark"] .hover\:bg-zinc-100:hover,
+[data-theme="dark"] .hover\:bg-zinc-50:hover,
+[data-theme="midnight"] .hover\:bg-\[\#EFECE4\]:hover,
+[data-theme="midnight"] .hover\:bg-zinc-100:hover,
+[data-theme="midnight"] .hover\:bg-zinc-50:hover {
+  background-color: var(--bp-hover) !important;
+}
+
+[data-theme="dark"] .border-\[\#E8E4DC\],
+[data-theme="dark"] .border-\[\#F0ECE4\],
+[data-theme="dark"] .border-\[\#DFDAD0\],
+[data-theme="midnight"] .border-\[\#E8E4DC\],
+[data-theme="midnight"] .border-\[\#F0ECE4\],
+[data-theme="midnight"] .border-\[\#DFDAD0\] {
+  border-color: var(--bp-border) !important;
+}
+
+[data-theme="dark"] .text-zinc-900,
+[data-theme="dark"] .text-zinc-800,
+[data-theme="midnight"] .text-zinc-900,
+[data-theme="midnight"] .text-zinc-800 {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .text-zinc-700,
+[data-theme="dark"] .text-zinc-600,
+[data-theme="midnight"] .text-zinc-700,
+[data-theme="midnight"] .text-zinc-600 {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .text-zinc-500,
+[data-theme="dark"] .text-zinc-400,
+[data-theme="midnight"] .text-zinc-500,
+[data-theme="midnight"] .text-zinc-400 {
+  color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .bg-zinc-900 {
+  background-color: #F97316 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .bg-zinc-900:hover {
+  background-color: #EA580C !important;
+}
+
+[data-theme="midnight"] .bg-zinc-900 {
+  background-color: #0EA5E9 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="midnight"] .bg-zinc-900:hover {
+  background-color: #0284C7 !important;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6D1C7;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B8B1A4;
+}
