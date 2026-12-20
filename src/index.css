@@ -4,6 +4,7 @@
 [data-theme="light"] {
   --bp-bg: #F7F5F0;
   --bp-surface: #FFFFFF;
+  --bp-surface-glass: rgba(255, 255, 255, 0.82);
   --bp-subtle: #FAF9F6;
   --bp-hover: #EFECE4;
   --bp-border: #E8E4DC;
@@ -13,11 +14,13 @@
   --bp-text-muted: #71717A;
   --bp-accent: #EA580C;
   --bp-accent-soft: #FFF7ED;
+  --bp-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="sand"] {
   --bp-bg: #FBF4E8;
   --bp-surface: #FFFDF9;
+  --bp-surface-glass: rgba(255, 253, 249, 0.84);
   --bp-subtle: #F7EFE0;
   --bp-hover: #EFE3CE;
   --bp-border: #E6D8C0;
@@ -32,6 +35,7 @@
 [data-theme="monsoon"] {
   --bp-bg: #EEF6F3;
   --bp-surface: #FFFFFF;
+  --bp-surface-glass: rgba(255, 255, 255, 0.84);
   --bp-subtle: #F5FAF8;
   --bp-hover: #E2EFEA;
   --bp-border: #D5E5DF;
@@ -46,6 +50,7 @@
 [data-theme="indigo"] {
   --bp-bg: #F1F2FA;
   --bp-surface: #FFFFFF;
+  --bp-surface-glass: rgba(255, 255, 255, 0.84);
   --bp-subtle: #F7F8FC;
   --bp-hover: #E5E7F5;
   --bp-border: #DCDFF0;
@@ -60,6 +65,7 @@
 [data-theme="dark"] {
   --bp-bg: #0E1419;
   --bp-surface: #172028;
+  --bp-surface-glass: rgba(23, 32, 40, 0.84);
   --bp-subtle: #1E2933;
   --bp-hover: #253340;
   --bp-border: #2B3946;
@@ -74,6 +80,7 @@
 [data-theme="midnight"] {
   --bp-bg: #070B14;
   --bp-surface: #101726;
+  --bp-surface-glass: rgba(16, 23, 38, 0.86);
   --bp-subtle: #162033;
   --bp-hover: #1E2B42;
   --bp-border: #24324B;
@@ -86,16 +93,84 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--bp-bg);
     color: var(--bp-text);
-    transition: background-color 200ms ease, color 200ms ease;
+    transition: background-color 340ms var(--bp-ease-spring), color 220ms ease;
   }
 
   code, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
   }
+
+  *:focus-visible {
+    outline: 2px solid var(--bp-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Fluidic spring keyframes */
+@keyframes bpViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bpDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bpModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bpBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bp-view-enter {
+  animation: bpViewEnter 340ms var(--bp-ease-spring) both;
+}
+
+.bp-dropdown-enter {
+  animation: bpDropdownIn 220ms var(--bp-ease-spring) both;
+}
+
+.bp-modal-enter {
+  animation: bpModalIn 260ms var(--bp-ease-spring) both;
+}
+
+.bp-backdrop-enter {
+  animation: bpBackdropIn 200ms ease-out both;
 }
 
 /* Tactile card & button feel */
@@ -103,26 +178,59 @@
   background-color: var(--bp-surface);
   border: 1px solid var(--bp-border);
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 12px rgba(24, 24, 27, 0.03);
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              border-color 160ms ease,
-              background-color 200ms ease;
+  transition: transform 240ms var(--bp-ease-spring),
+              box-shadow 240ms var(--bp-ease-spring),
+              border-color 220ms ease,
+              background-color 300ms var(--bp-ease-spring);
 }
 
 .tactile-card-interactive:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--bp-border-hover);
-  box-shadow: 0 6px 20px rgba(24, 24, 27, 0.08), 0 2px 6px rgba(24, 24, 27, 0.04);
+  box-shadow: 0 10px 26px rgba(24, 24, 27, 0.08), 0 3px 8px rgba(24, 24, 27, 0.04);
+}
+
+.tactile-card-interactive:active {
+  transform: translateY(-1px) scale(0.992);
 }
 
 .tactile-btn {
-  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              background-color 140ms ease,
-              box-shadow 140ms ease;
+  transition: transform 180ms var(--bp-ease-spring),
+              background-color 200ms ease,
+              border-color 200ms ease,
+              color 180ms ease,
+              box-shadow 200ms ease;
+}
+
+.tactile-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: scale(0.968);
+}
+
+.bp-glass {
+  background-color: var(--bp-surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bp-view-enter,
+  .bp-dropdown-enter,
+  .bp-modal-enter,
+  .bp-backdrop-enter {
+    animation: none !important;
+  }
+  .tactile-card,
+  .tactile-btn {
+    transition: none !important;
+  }
 }
 
 /* Light-tinted surface adaptation for Sand, Monsoon, Indigo */

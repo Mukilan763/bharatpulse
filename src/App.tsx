@@ -1,7 +1,10 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   CloudSun,
+  Command,
   Compass,
   IndianRupee,
   Landmark,
@@ -10,12 +13,13 @@ import {
   Menu,
   Palette,
   Receipt,
+  Search,
   Sprout,
   TrendingUp,
   X,
   Zap,
 } from 'lucide-react';
-import { OverviewHome, type ToolId } from './features/OverviewHome';
+import { OverviewHome, TOOLS, type ToolId } from './features/OverviewHome';
 import { LoadingGrid } from './components/ui';
 
 const PincodeTool = lazy(() =>
@@ -105,6 +109,11 @@ export function App() {
   const [activeTool, setActiveTool] = useState<ToolId>('overview');
   const [toolQuery, setToolQuery] = useState<string | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const paletteInputRef = useRef<HTMLInputElement>(null);
+
   const [theme, setTheme] = useState<ThemeId>(() => {
     try {
       const saved = localStorage.getItem('bharatpulse-theme') as ThemeId | null;
@@ -123,12 +132,58 @@ export function App() {
     }
   }, [theme]);
 
+  // Global Ctrl+K / Cmd+K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (paletteOpen) {
+      setPaletteQuery('');
+      setPaletteIndex(0);
+      setTimeout(() => paletteInputRef.current?.focus(), 20);
+    }
+  }, [paletteOpen]);
+
   const selectTool = (id: ToolId, initialQuery?: string) => {
     setActiveTool(id);
     setToolQuery(initialQuery);
     setMobileMenuOpen(false);
+    setPaletteOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const paletteMatches = useMemo(() => {
+    const q = paletteQuery.trim();
+    if (!q) return TOOLS.map((t) => ({ ...t, passQuery: undefined as string | undefined }));
+
+    const lower = q.toLowerCase();
+    // Smart intent detection inside Command Palette
+    if (/^\d{6}$/.test(q)) {
+      const pinTool = TOOLS.find((t) => t.id === 'pincode')!;
+      return [{ ...pinTool, title: `Look up PIN ${q}`, passQuery: q }];
+    }
+    if (/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(q)) {
+      const ifscTool = TOOLS.find((t) => t.id === 'ifsc')!;
+      return [{ ...ifscTool, title: `Verify IFSC ${q.toUpperCase()}`, passQuery: q.toUpperCase() }];
+    }
+
+    return TOOLS.filter(
+      (t) =>
+        t.title.toLowerCase().includes(lower) ||
+        t.subtitle.toLowerCase().includes(lower) ||
+        t.keywords.some((k) => k.includes(lower) || lower.includes(k))
+    ).map((t) => ({ ...t, passQuery: undefined as string | undefined }));
+  }, [paletteQuery]);
 
   const renderContent = () => {
     switch (activeTool) {
@@ -213,7 +268,9 @@ export function App() {
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 ${isActive ? 'text-orange-400' : 'text-zinc-400'}`}
+                    className={`h-4 w-4 transition-transform ${
+                      isActive ? 'text-orange-400' : 'text-zinc-400'
+                    }`}
                   />
                   <span>{item.label}</span>
                 </button>
@@ -228,7 +285,7 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-zinc-900">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E8E4DC] bg-[#F7F5F0]/90 px-5 py-3.5 backdrop-blur-md lg:hidden">
+      <header className="bp-glass sticky top-0 z-30 flex items-center justify-between border-b border-[#E8E4DC] px-5 py-3.5 lg:hidden">
         <button
           type="button"
           onClick={() => selectTool('overview')}
@@ -245,21 +302,120 @@ export function App() {
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((v) => !v)}
-          className="tactile-btn cursor-pointer rounded-xl border border-[#E8E4DC] bg-white p-2 text-zinc-700"
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="tactile-btn cursor-pointer rounded-xl border border-[#E8E4DC] bg-white p-2 text-zinc-700"
+            aria-label="Open quick jump"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="tactile-btn cursor-pointer rounded-xl border border-[#E8E4DC] bg-white p-2 text-zinc-700"
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </header>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-x-0 top-[61px] bottom-0 z-20 space-y-6 overflow-y-auto bg-[#F7F5F0] p-5 lg:hidden">
+        <div className="bp-view-enter fixed inset-x-0 top-[61px] bottom-0 z-20 space-y-6 overflow-y-auto bg-[#F7F5F0] p-5 lg:hidden">
           <SidebarNav />
           <ThemeSwitcher />
+        </div>
+      )}
+
+      {/* Global Ctrl+K Command Palette */}
+      {paletteOpen && (
+        <div
+          className="bp-backdrop-enter fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-20 backdrop-blur-xs"
+          onClick={() => setPaletteOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick Jump Command Palette"
+        >
+          <div
+            className="bp-modal-enter tactile-card w-full max-w-xl overflow-hidden rounded-3xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-[#F0ECE4] px-5 py-4">
+              <Search className="h-5 w-5 text-zinc-400" />
+              <input
+                ref={paletteInputRef}
+                type="text"
+                value={paletteQuery}
+                onChange={(e) => {
+                  setPaletteQuery(e.target.value);
+                  setPaletteIndex(0);
+                }}
+                onKeyDown={(e) => {
+                  if (!paletteMatches.length) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setPaletteIndex((i) => (i + 1) % paletteMatches.length);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setPaletteIndex((i) => (i - 1 + paletteMatches.length) % paletteMatches.length);
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const picked = paletteMatches[paletteIndex];
+                    if (picked) selectTool(picked.id, picked.passQuery);
+                  }
+                }}
+                placeholder="Jump to any utility, or type a 6-digit PIN / IFSC..."
+                className="flex-1 bg-transparent text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(false)}
+                className="rounded-lg border border-[#E8E4DC] px-2 py-0.5 font-mono text-[11px] text-zinc-400 hover:text-zinc-700"
+              >
+                ESC
+              </button>
+            </div>
+
+            <ul className="max-h-80 divide-y divide-[#F4F1EA] overflow-y-auto p-2">
+              {paletteMatches.map((item, idx) => {
+                const Icon = item.icon;
+                const active = idx === paletteIndex;
+                return (
+                  <li key={`${item.id}-${idx}`}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setPaletteIndex(idx)}
+                      onClick={() => selectTool(item.id, item.passQuery)}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors ${
+                        active ? 'bg-orange-50/70' : 'hover:bg-[#FAF9F6]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`rounded-xl p-2 ${item.accent}`}>
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-bold text-zinc-900">{item.title}</div>
+                          <div className="text-xs text-zinc-500">{item.category}</div>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        className={`h-4 w-4 ${active ? 'text-orange-600' : 'text-zinc-300'}`}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+              {paletteMatches.length === 0 && (
+                <li className="px-4 py-8 text-center text-xs text-zinc-400">
+                  No matching utilities found.
+                </li>
+              )}
+            </ul>
+          </div>
         </div>
       )}
 
@@ -302,8 +458,33 @@ export function App() {
 
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 pb-12">
-          <div className="mb-5 flex flex-wrap items-center justify-end gap-2">
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8E4DC] bg-white/70 px-3 py-1.5 shadow-2xs">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {activeTool !== 'overview' ? (
+                <button
+                  type="button"
+                  onClick={() => selectTool('overview')}
+                  className="tactile-btn bp-glass inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-[#E8E4DC] px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Overview</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="tactile-btn bp-glass hidden cursor-pointer items-center gap-2 rounded-2xl border border-[#E8E4DC] px-3.5 py-1.5 text-xs font-medium text-zinc-500 hover:border-orange-300 sm:inline-flex"
+                >
+                  <Command className="h-3.5 w-3.5" />
+                  <span>Quick Jump</span>
+                  <kbd className="rounded bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-500 border border-[#E8E4DC]">
+                    Ctrl K
+                  </kbd>
+                </button>
+              )}
+            </div>
+
+            <div className="bp-glass inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8E4DC] px-3 py-1.5 shadow-2xs">
               <Palette className="mr-1 h-3.5 w-3.5 text-zinc-400" />
               {THEMES.map((t) => {
                 const active = theme === t.id;
@@ -329,9 +510,12 @@ export function App() {
               })}
             </div>
           </div>
-          <Suspense fallback={<LoadingGrid count={3} />}>
-            {renderContent()}
-          </Suspense>
+
+          <div key={activeTool} className="bp-view-enter">
+            <Suspense fallback={<LoadingGrid count={3} />}>
+              {renderContent()}
+            </Suspense>
+          </div>
         </main>
       </div>
     </div>

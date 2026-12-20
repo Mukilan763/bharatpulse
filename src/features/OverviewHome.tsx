@@ -47,7 +47,7 @@ interface ToolCardMeta {
   accent: string;
 }
 
-const TOOLS: ToolCardMeta[] = [
+export const TOOLS: ToolCardMeta[] = [
   {
     id: 'pincode',
     title: 'PIN Code & Post Office',
@@ -524,7 +524,7 @@ export function OverviewHome({
 
           {/* Smart Live Dropdown */}
           {showDropdown && (
-            <div className="absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-xl">
+            <div className="bp-dropdown-enter bp-glass absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-2xl border border-[#E8E4DC] shadow-xl">
               {liveLoading && (
                 <div className="flex items-center gap-2.5 border-b border-[#F0ECE4] px-4 py-3 text-xs font-medium text-zinc-500">
                   <Loader2 className="h-4 w-4 animate-spin text-orange-600" />
