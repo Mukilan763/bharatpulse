@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { Check, Copy, AlertCircle, Sparkles } from 'lucide-react';
 
+export function emitToast(message: string) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('bp:toast', { detail: message }));
+  }
+}
+
 export function CopyButton({ value, label }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -9,6 +15,7 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      emitToast('Copied to clipboard');
       setTimeout(() => setCopied(false), 1600);
     } catch {
       // ignore clipboard failures

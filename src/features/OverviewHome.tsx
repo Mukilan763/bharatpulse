@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Clock,
   CloudSun,
   IndianRupee,
   Landmark,
@@ -160,14 +161,52 @@ const QUICK_EXAMPLES = [
   { label: 'Parag Parikh', hint: 'MF' },
 ];
 
+const CATEGORIES = [
+  'All',
+  'Daily Essentials',
+  'Money & Compliance',
+  'Mobility & Bharat',
+] as const;
+
+const GUIDED_SCENARIOS: Array<{
+  prompt: string;
+  action: string;
+  toolId: Exclude<ToolId, 'overview'>;
+  query?: string;
+}> = [
+  {
+    prompt: 'Transferring money?',
+    action: 'Verify IFSC & UPI/IMPS rails',
+    toolId: 'ifsc',
+  },
+  {
+    prompt: 'Sending a parcel?',
+    action: 'Check PIN delivery status',
+    toolId: 'pincode',
+  },
+  {
+    prompt: 'Creating a GST invoice?',
+    action: 'Find HSN / SAC code',
+    toolId: 'gst',
+  },
+  {
+    prompt: 'Driving an EV?',
+    action: 'Locate chargers on map',
+    toolId: 'ev',
+  },
+];
+
 export function OverviewHome({
   onSelectTool,
+  recentToolIds = [],
 }: {
   onSelectTool: (id: ToolId, initialQuery?: string) => void;
+  recentToolIds?: Array<Exclude<ToolId, 'overview'>>;
 }) {
   const [quickInput, setQuickInput] = useState('');
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('All');
   const [usdInr, setUsdInr] = useState<number | null>(null);
   const [inrRates, setInrRates] = useState<Record<string, number>>({});
   const [delhiTemp, setDelhiTemp] = useState<{ temp: number; aqi: number } | null>(null);
@@ -607,7 +646,7 @@ export function OverviewHome({
             onClick={() => onSelectTool('currency')}
             className="tactile-btn inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="bp-pulse-dot h-2.5 w-2.5 rounded-full bg-emerald-500" />
             <span>1 USD = {usdInr ? `₹ ${usdInr.toFixed(2)}` : 'Loading...'}</span>
           </button>
 
@@ -625,30 +664,111 @@ export function OverviewHome({
             </span>
           </button>
         </div>
+
+        {/* Recent Activity Resume Strip */}
+        {recentToolIds.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 pt-1">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
+              <Clock className="h-3.5 w-3.5" />
+              Recent:
+            </span>
+            {recentToolIds.map((rid) => {
+              const meta = TOOLS.find((t) => t.id === rid);
+              if (!meta) return null;
+              return (
+                <button
+                  key={rid}
+                  type="button"
+                  onClick={() => onSelectTool(rid)}
+                  className="tactile-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-3 py-1 text-xs font-semibold text-zinc-700 hover:border-orange-300"
+                >
+                  <span>{meta.title}</span>
+                  <ArrowRight className="h-3 w-3 text-zinc-400" />
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Spacious Guided Tool Grid */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold tracking-wide text-zinc-500 uppercase">
-            Choose a Utility
-          </h2>
-          <span className="text-xs font-medium text-zinc-400">10 integrated live services</span>
+      {/* Well-Directed Everyday Scenarios */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold tracking-wider text-zinc-400 uppercase">
+          Common Everyday Tasks
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {GUIDED_SCENARIOS.map((sc, idx) => (
+            <button
+              key={sc.toolId}
+              type="button"
+              onClick={() => onSelectTool(sc.toolId, sc.query)}
+              style={{ '--stagger': idx } as React.CSSProperties}
+              className="bp-card-stagger tactile-card tactile-card-interactive group flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left"
+            >
+              <div>
+                <div className="text-xs font-medium text-zinc-400">{sc.prompt}</div>
+                <div className="mt-0.5 text-sm font-bold text-zinc-900 group-hover:text-orange-700">
+                  {sc.action}
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-orange-600" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Spacious Guided Tool Grid with Category Filters */}
+      <section className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-bold tracking-wide text-zinc-500 uppercase">
+              Choose a Utility
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat;
+              const count =
+                cat === 'All'
+                  ? TOOLS.length
+                  : TOOLS.filter((t) => t.category === cat).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`tactile-btn cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    active
+                      ? 'bg-zinc-900 text-white shadow-2xs'
+                      : 'border border-[#E8E4DC] bg-white text-zinc-600 hover:bg-[#EFECE4]'
+                  }`}
+                >
+                  {cat} <span className="opacity-70">({count})</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {TOOLS.map((tool) => {
+        <div key={selectedCategory} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {TOOLS.filter(
+            (t) => selectedCategory === 'All' || t.category === selectedCategory
+          ).map((tool, idx) => {
             const Icon = tool.icon;
             return (
               <button
                 key={tool.id}
                 type="button"
                 onClick={() => onSelectTool(tool.id)}
-                className="tactile-card tactile-card-interactive group flex cursor-pointer flex-col justify-between rounded-3xl p-6 text-left"
+                style={{ '--stagger': idx } as React.CSSProperties}
+                className="bp-card-stagger tactile-card tactile-card-interactive group flex cursor-pointer flex-col justify-between rounded-3xl p-6 text-left"
               >
                 <div>
                   <div className="mb-4 flex items-center justify-between">
-                    <div className={`rounded-2xl p-3 ${tool.accent}`}>
+                    <div
+                      className={`rounded-2xl p-3 transition-transform duration-300 group-hover:scale-110 ${tool.accent}`}
+                    >
                       <Icon className="h-5 w-5" />
                     </div>
                     <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
@@ -665,7 +785,7 @@ export function OverviewHome({
 
                 <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700 group-hover:text-orange-600">
                   <span>Open utility</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </div>
               </button>
             );

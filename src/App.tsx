@@ -2,7 +2,9 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BookOpen,
+  CheckCircle2,
   CloudSun,
   Command,
   Compass,
@@ -20,7 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { OverviewHome, TOOLS, type ToolId } from './features/OverviewHome';
-import { LoadingGrid } from './components/ui';
+import { emitToast, LoadingGrid } from './components/ui';
 
 const PincodeTool = lazy(() =>
   import('./features/PincodeTool').then((m) => ({ default: m.PincodeTool }))
@@ -112,6 +114,16 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
   const [paletteIndex, setPaletteIndex] = useState(0);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [recentToolIds, setRecentToolIds] = useState<Array<Exclude<ToolId, 'overview'>>>(() => {
+    try {
+      const raw = localStorage.getItem('bharatpulse-recent');
+      return raw ? (JSON.parse(raw) as Array<Exclude<ToolId, 'overview'>>) : [];
+    } catch {
+      return [];
+    }
+  });
   const paletteInputRef = useRef<HTMLInputElement>(null);
 
   const [theme, setTheme] = useState<ThemeId>(() => {
@@ -131,6 +143,26 @@ export function App() {
       // ignore storage failures
     }
   }, [theme]);
+
+  // Listen for toast events and scroll position
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onToast = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      setToastMessage(detail);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setToastMessage(null), 2000);
+    };
+    const onScroll = () => setShowScrollTop(window.scrollY > 320);
+
+    window.addEventListener('bp:toast', onToast);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('bp:toast', onToast);
+      window.removeEventListener('scroll', onScroll);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   // Global Ctrl+K / Cmd+K Command Palette shortcut
   useEffect(() => {
@@ -159,7 +191,23 @@ export function App() {
     setToolQuery(initialQuery);
     setMobileMenuOpen(false);
     setPaletteOpen(false);
+    if (id !== 'overview') {
+      setRecentToolIds((prev) => {
+        const next = [id, ...prev.filter((x) => x !== id)].slice(0, 4);
+        try {
+          localStorage.setItem('bharatpulse-recent', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const applyTheme = (nextTheme: ThemeId, label: string) => {
+    setTheme(nextTheme);
+    emitToast(`Theme: ${label}`);
   };
 
   const paletteMatches = useMemo(() => {
@@ -188,7 +236,7 @@ export function App() {
   const renderContent = () => {
     switch (activeTool) {
       case 'overview':
-        return <OverviewHome onSelectTool={selectTool} />;
+        return <OverviewHome onSelectTool={selectTool} recentToolIds={recentToolIds} />;
       case 'pincode':
         return <PincodeTool initialQuery={toolQuery} />;
       case 'ifsc':
@@ -225,7 +273,7 @@ export function App() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setTheme(t.id)}
+              onClick={() => applyTheme(t.id, t.label)}
               className={`tactile-btn flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${
                 active
                   ? 'border-orange-400 bg-orange-50/80 text-zinc-900'
@@ -492,7 +540,7 @@ export function App() {
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setTheme(t.id)}
+                    onClick={() => applyTheme(t.id, t.label)}
                     className={`tactile-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold ${
                       active
                         ? 'bg-zinc-900 text-white shadow-2xs'
@@ -518,6 +566,30 @@ export function App() {
           </div>
         </main>
       </div>
+
+      {/* Floating Scroll-to-Top */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="bp-toast-enter tactile-btn bp-glass fixed right-6 bottom-6 z-40 cursor-pointer rounded-2xl border border-[#E8E4DC] p-3 text-zinc-700 shadow-lg hover:border-orange-300"
+          aria-label="Scroll to top"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      )}
+
+      {/* Floating Tactile Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bp-toast-enter bp-glass fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#E8E4DC] px-4 py-2.5 text-xs font-semibold text-zinc-900 shadow-xl"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }
