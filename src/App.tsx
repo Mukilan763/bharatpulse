@@ -57,13 +57,13 @@ const UtilityDeskTool = lazy(() =>
 
 type ThemeId = 'light' | 'dark' | 'midnight' | 'sand' | 'monsoon' | 'indigo';
 
-const THEMES: Array<{ id: ThemeId; label: string; swatch: string }> = [
-  { id: 'light', label: 'Light', swatch: '#F7F5F0' },
-  { id: 'dark', label: 'Dark', swatch: '#0E1419' },
-  { id: 'midnight', label: 'Midnight', swatch: '#070B14' },
-  { id: 'sand', label: 'Sand', swatch: '#FBF4E8' },
-  { id: 'monsoon', label: 'Monsoon', swatch: '#0D9488' },
-  { id: 'indigo', label: 'Indigo', swatch: '#4F46E5' },
+const THEMES: Array<{ id: ThemeId; label: string; bg: string; accent: string }> = [
+  { id: 'light', label: 'Light', bg: '#F7F5F0', accent: '#EA580C' },
+  { id: 'dark', label: 'Dark', bg: '#1E293B', accent: '#F97316' },
+  { id: 'midnight', label: 'Midnight', bg: '#090F1E', accent: '#38BDF8' },
+  { id: 'sand', label: 'Sand', bg: '#EBD9B4', accent: '#C2410C' },
+  { id: 'monsoon', label: 'Monsoon', bg: '#CCFBF1', accent: '#0D9488' },
+  { id: 'indigo', label: 'Indigo', bg: '#E0E7FF', accent: '#4F46E5' },
 ];
 
 interface NavGroup {
@@ -282,8 +282,11 @@ export function App() {
               aria-pressed={active}
             >
               <span
-                className="h-3 w-3 shrink-0 rounded-full border border-black/15"
-                style={{ backgroundColor: t.swatch }}
+                className="h-3 w-3 shrink-0 rounded-full"
+                style={{
+                  background: `linear-gradient(135deg, ${t.bg} 52%, ${t.accent} 52%)`,
+                  boxShadow: 'inset 0 0 0 1px var(--bp-swatch-ring)',
+                }}
               />
               <span className="truncate">{t.label}</span>
             </button>
@@ -463,6 +466,11 @@ export function App() {
                 </li>
               )}
             </ul>
+
+            <div className="flex items-center justify-between border-t border-[#F0ECE4] bg-[#FAF9F6] px-5 py-2.5 text-[11px] font-medium text-zinc-400">
+              <span>↑↓ Navigate · ↵ Open · Esc Close</span>
+              <span className="font-mono text-[10px]">BharatPulse Quick Jump</span>
+            </div>
           </div>
         </div>
       )}
@@ -488,8 +496,6 @@ export function App() {
             </button>
 
             <SidebarNav />
-
-            <ThemeSwitcher />
 
             <div className="rounded-2xl border border-[#E8E4DC] bg-white/70 p-4 text-xs leading-relaxed text-zinc-500">
               <div className="font-semibold text-zinc-700">Open Public APIs</div>
@@ -532,8 +538,8 @@ export function App() {
               )}
             </div>
 
-            <div className="bp-glass inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E8E4DC] px-3 py-1.5 shadow-2xs">
-              <Palette className="mr-1 h-3.5 w-3.5 text-zinc-400" />
+            <div className="bp-glass no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#E8E4DC] px-3 py-1.5 shadow-2xs sm:flex-wrap">
+              <Palette className="mr-1 h-3.5 w-3.5 shrink-0 text-zinc-400" />
               {THEMES.map((t) => {
                 const active = theme === t.id;
                 return (
@@ -541,7 +547,7 @@ export function App() {
                     key={t.id}
                     type="button"
                     onClick={() => applyTheme(t.id, t.label)}
-                    className={`tactile-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold ${
+                    className={`tactile-btn inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold ${
                       active
                         ? 'bg-zinc-900 text-white shadow-2xs'
                         : 'text-zinc-600 hover:bg-[#EFECE4]'
@@ -549,8 +555,11 @@ export function App() {
                     aria-pressed={active}
                   >
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
-                      style={{ backgroundColor: t.swatch }}
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        background: `linear-gradient(135deg, ${t.bg} 52%, ${t.accent} 52%)`,
+                        boxShadow: 'inset 0 0 0 1px var(--bp-swatch-ring)',
+                      }}
                     />
                     <span>{t.label}</span>
                   </button>
@@ -572,7 +581,9 @@ export function App() {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="bp-toast-enter tactile-btn bp-glass fixed right-6 bottom-6 z-40 cursor-pointer rounded-2xl border border-[#E8E4DC] p-3 text-zinc-700 shadow-lg hover:border-orange-300"
+          className={`bp-toast-enter tactile-btn bp-glass fixed right-5 z-40 cursor-pointer rounded-2xl border border-[#E8E4DC] p-3 text-zinc-700 shadow-lg hover:border-orange-300 ${
+            toastMessage ? 'bottom-18' : 'bottom-5'
+          }`}
           aria-label="Scroll to top"
         >
           <ArrowUp className="h-4 w-4" />
@@ -584,7 +595,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="bp-toast-enter bp-glass fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#E8E4DC] px-4 py-2.5 text-xs font-semibold text-zinc-900 shadow-xl"
+          className="bp-toast-enter bp-glass fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-2xl border border-[#E8E4DC] px-4 py-2.5 text-xs font-semibold text-zinc-900 shadow-xl"
         >
           <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           <span>{toastMessage}</span>

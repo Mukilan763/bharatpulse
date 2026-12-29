@@ -14,6 +14,8 @@
   --bp-text-muted: #71717A;
   --bp-accent: #EA580C;
   --bp-accent-soft: #FFF7ED;
+  --bp-accent-glow: rgba(234, 88, 12, 0.10);
+  --bp-swatch-ring: rgba(0, 0, 0, 0.16);
   --bp-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -30,6 +32,8 @@
   --bp-text-muted: #7A6752;
   --bp-accent: #C2410C;
   --bp-accent-soft: #FFEDD5;
+  --bp-accent-glow: rgba(194, 65, 12, 0.10);
+  --bp-swatch-ring: rgba(0, 0, 0, 0.16);
 }
 
 [data-theme="monsoon"] {
@@ -45,6 +49,8 @@
   --bp-text-muted: #4E6B62;
   --bp-accent: #0D9488;
   --bp-accent-soft: #F0FDFA;
+  --bp-accent-glow: rgba(13, 148, 136, 0.11);
+  --bp-swatch-ring: rgba(0, 0, 0, 0.16);
 }
 
 [data-theme="indigo"] {
@@ -60,6 +66,8 @@
   --bp-text-muted: #5B5E82;
   --bp-accent: #4F46E5;
   --bp-accent-soft: #EEF2FF;
+  --bp-accent-glow: rgba(79, 70, 229, 0.11);
+  --bp-swatch-ring: rgba(0, 0, 0, 0.16);
 }
 
 [data-theme="dark"] {
@@ -75,6 +83,8 @@
   --bp-text-muted: #94A3B8;
   --bp-accent: #F97316;
   --bp-accent-soft: rgba(249, 115, 22, 0.14);
+  --bp-accent-glow: rgba(249, 115, 22, 0.16);
+  --bp-swatch-ring: rgba(255, 255, 255, 0.28);
 }
 
 [data-theme="midnight"] {
@@ -90,6 +100,8 @@
   --bp-text-muted: #94A3B8;
   --bp-accent: #38BDF8;
   --bp-accent-soft: rgba(56, 189, 248, 0.14);
+  --bp-accent-glow: rgba(56, 189, 248, 0.16);
+  --bp-swatch-ring: rgba(255, 255, 255, 0.28);
 }
 
 @layer base {
@@ -237,7 +249,25 @@
 .tactile-card-interactive:hover {
   transform: translateY(-3px);
   border-color: var(--bp-border-hover);
-  box-shadow: 0 10px 26px rgba(24, 24, 27, 0.08), 0 3px 8px rgba(24, 24, 27, 0.04);
+  box-shadow: 0 12px 28px rgba(24, 24, 27, 0.08),
+              0 0 0 1px var(--bp-accent-glow),
+              0 3px 8px rgba(24, 24, 27, 0.04);
+}
+
+.bp-hero-glow {
+  background: radial-gradient(
+    520px circle at 92% 8%,
+    var(--bp-accent-glow),
+    transparent 65%
+  );
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .tactile-card-interactive:active {

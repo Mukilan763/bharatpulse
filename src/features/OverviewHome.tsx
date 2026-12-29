@@ -172,27 +172,37 @@ const GUIDED_SCENARIOS: Array<{
   prompt: string;
   action: string;
   toolId: Exclude<ToolId, 'overview'>;
+  icon: React.ComponentType<{ className?: string }>;
+  accent: string;
   query?: string;
 }> = [
   {
     prompt: 'Transferring money?',
-    action: 'Verify IFSC & UPI/IMPS rails',
+    action: 'Verify IFSC & UPI rails',
     toolId: 'ifsc',
+    icon: Landmark,
+    accent: 'bg-teal-50 text-teal-700',
   },
   {
     prompt: 'Sending a parcel?',
     action: 'Check PIN delivery status',
     toolId: 'pincode',
+    icon: MapPin,
+    accent: 'bg-orange-50 text-orange-600',
   },
   {
     prompt: 'Creating a GST invoice?',
     action: 'Find HSN / SAC code',
     toolId: 'gst',
+    icon: Receipt,
+    accent: 'bg-amber-50 text-amber-700',
   },
   {
     prompt: 'Driving an EV?',
     action: 'Locate chargers on map',
     toolId: 'ev',
+    icon: Zap,
+    accent: 'bg-emerald-50 text-emerald-700',
   },
 ];
 
@@ -388,6 +398,44 @@ export function OverviewHome({
 
     if (!trimmed) return items;
 
+    // Synchronous pattern routing so immediate Enter / Go never misroutes while liveAnswer loads
+    if (!liveAnswer) {
+      if (/^\d{6}$/.test(trimmed)) {
+        items.push({
+          key: `sync-pin-${trimmed}`,
+          toolId: 'pincode',
+          query: trimmed,
+          badge: 'PIN Lookup',
+          title: `Look up PIN ${trimmed}`,
+          subtitle: 'Open PIN Code & Post Office',
+          icon: MapPin,
+          accent: 'bg-orange-50 text-orange-600',
+        });
+      } else if (/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(trimmed)) {
+        const code = trimmed.toUpperCase();
+        items.push({
+          key: `sync-ifsc-${code}`,
+          toolId: 'ifsc',
+          query: code,
+          badge: 'IFSC Lookup',
+          title: `Verify IFSC ${code}`,
+          subtitle: 'Open Bank & IFSC Verifier',
+          icon: Landmark,
+          accent: 'bg-teal-50 text-teal-700',
+        });
+      } else if (/^(\d+(?:\.\d+)?)\s*(USD|EUR|GBP|SGD|JPY|AED|AUD|CAD)$/i.test(trimmed)) {
+        items.push({
+          key: `sync-fx-${trimmed}`,
+          toolId: 'currency',
+          badge: 'INR Converter',
+          title: `Convert ${trimmed.toUpperCase()} to INR`,
+          subtitle: 'Open INR Currency Converter',
+          icon: IndianRupee,
+          accent: 'bg-indigo-50 text-indigo-700',
+        });
+      }
+    }
+
     const lower = trimmed.toLowerCase();
 
     // City matches for Weather & AQI
@@ -504,12 +552,16 @@ export function OverviewHome({
   };
 
   const showDropdown = focused && (trimmed.length > 0 || liveLoading);
+  const filteredTools = TOOLS.filter(
+    (t) => selectedCategory === 'All' || t.category === selectedCategory
+  );
 
   return (
     <div className="space-y-10">
       {/* Hero + Smart Command Search */}
-      <section className="tactile-card rounded-3xl p-7 sm:p-10">
-        <div className="max-w-3xl space-y-3">
+      <section className="tactile-card relative overflow-hidden rounded-3xl p-6 sm:p-10">
+        <div className="bp-hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
             <span>Built for Everyday India · Zero API Keys</span>
           </div>
@@ -534,7 +586,7 @@ export function OverviewHome({
                   setFocused(true);
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="Try 110001, SBIN0000691, 100 USD, Bengaluru, cotton, or Parag Parikh..."
+                placeholder="PIN, IFSC, 100 USD, city, HSN, or fund..."
                 className="w-full rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] py-3.5 pr-12 pl-12 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:border-orange-400 focus:bg-white focus:outline-none sm:text-base"
                 aria-label="Smart utility search"
               />
@@ -617,7 +669,7 @@ export function OverviewHome({
           )}
 
           {/* Quick-Try Examples */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400">
               <Sparkles className="h-3 w-3" />
               Try:
@@ -633,27 +685,30 @@ export function OverviewHome({
                 className="tactile-btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3 py-1 text-xs font-medium text-zinc-700 hover:border-orange-300 hover:bg-orange-50/70"
               >
                 <span className="font-mono font-semibold text-zinc-900">{ex.label}</span>
-                <span className="text-[10px] text-zinc-400">{ex.hint}</span>
+                <span className="rounded-full bg-[#EFECE4] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600">
+                  {ex.hint}
+                </span>
               </button>
             ))}
           </div>
         </div>
 
         {/* Live Pulse Strip */}
-        <div className="mt-6 flex flex-wrap gap-3 border-t border-[#F0ECE4] pt-5">
+        <div className="relative mt-6 flex flex-wrap gap-3 border-t border-[#F0ECE4] pt-5">
           <button
             type="button"
             onClick={() => onSelectTool('currency')}
-            className="tactile-btn inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
+            className="tactile-btn group inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
           >
             <span className="bp-pulse-dot h-2.5 w-2.5 rounded-full bg-emerald-500" />
             <span>1 USD = {usdInr ? `₹ ${usdInr.toFixed(2)}` : 'Loading...'}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-orange-600" />
           </button>
 
           <button
             type="button"
             onClick={() => onSelectTool('weather')}
-            className="tactile-btn inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
+            className="tactile-btn group inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700 hover:border-orange-300"
           >
             <CloudSun className="h-4 w-4 text-orange-600" />
             <span>
@@ -662,6 +717,7 @@ export function OverviewHome({
                 ? `${Math.round(delhiTemp.temp)}°C · AQI ${Math.round(delhiTemp.aqi)}`
                 : 'Loading...'}
             </span>
+            <ArrowRight className="h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-orange-600" />
           </button>
         </div>
 
@@ -697,23 +753,31 @@ export function OverviewHome({
           Common Everyday Tasks
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {GUIDED_SCENARIOS.map((sc, idx) => (
-            <button
-              key={sc.toolId}
-              type="button"
-              onClick={() => onSelectTool(sc.toolId, sc.query)}
-              style={{ '--stagger': idx } as React.CSSProperties}
-              className="bp-card-stagger tactile-card tactile-card-interactive group flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left"
-            >
-              <div>
-                <div className="text-xs font-medium text-zinc-400">{sc.prompt}</div>
-                <div className="mt-0.5 text-sm font-bold text-zinc-900 group-hover:text-orange-700">
-                  {sc.action}
+          {GUIDED_SCENARIOS.map((sc, idx) => {
+            const Icon = sc.icon;
+            return (
+              <button
+                key={sc.toolId}
+                type="button"
+                onClick={() => onSelectTool(sc.toolId, sc.query)}
+                style={{ '--stagger': idx } as React.CSSProperties}
+                className="bp-card-stagger tactile-card tactile-card-interactive group flex h-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className={`shrink-0 rounded-xl p-2 ${sc.accent}`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-medium text-zinc-400">{sc.prompt}</div>
+                    <div className="mt-0.5 truncate text-sm font-bold text-zinc-900 group-hover:text-orange-700">
+                      {sc.action}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-orange-600" />
-            </button>
-          ))}
+                <ArrowRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-orange-600" />
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -726,7 +790,7 @@ export function OverviewHome({
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat;
               const count =
@@ -738,7 +802,7 @@ export function OverviewHome({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`tactile-btn cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                  className={`tactile-btn shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                     active
                       ? 'bg-zinc-900 text-white shadow-2xs'
                       : 'border border-[#E8E4DC] bg-white text-zinc-600 hover:bg-[#EFECE4]'
@@ -752,38 +816,63 @@ export function OverviewHome({
         </div>
 
         <div key={selectedCategory} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {TOOLS.filter(
-            (t) => selectedCategory === 'All' || t.category === selectedCategory
-          ).map((tool, idx) => {
+          {filteredTools.map((tool, idx) => {
             const Icon = tool.icon;
+            const isFullSpanAnchor =
+              filteredTools.length % 3 === 1 && idx === filteredTools.length - 1;
             return (
               <button
                 key={tool.id}
                 type="button"
                 onClick={() => onSelectTool(tool.id)}
                 style={{ '--stagger': idx } as React.CSSProperties}
-                className="bp-card-stagger tactile-card tactile-card-interactive group flex cursor-pointer flex-col justify-between rounded-3xl p-6 text-left"
+                className={`bp-card-stagger tactile-card tactile-card-interactive group flex cursor-pointer flex-col justify-between rounded-3xl p-6 text-left ${
+                  isFullSpanAnchor
+                    ? 'sm:col-span-2 xl:col-span-3 xl:flex-row xl:items-center xl:gap-6'
+                    : ''
+                }`}
               >
-                <div>
-                  <div className="mb-4 flex items-center justify-between">
+                <div className={isFullSpanAnchor ? 'xl:flex xl:items-center xl:gap-5' : ''}>
+                  <div
+                    className={`mb-4 flex items-center justify-between ${
+                      isFullSpanAnchor ? 'xl:mb-0' : ''
+                    }`}
+                  >
                     <div
                       className={`rounded-2xl p-3 transition-transform duration-300 group-hover:scale-110 ${tool.accent}`}
                     >
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
+                    <span
+                      className={`text-[11px] font-semibold tracking-wide text-zinc-400 uppercase ${
+                        isFullSpanAnchor ? 'xl:hidden' : ''
+                      }`}
+                    >
                       {tool.category}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-zinc-900 group-hover:text-orange-700">
-                    {tool.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-500">
-                    {tool.subtitle}
-                  </p>
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="text-lg font-bold text-zinc-900 group-hover:text-orange-700">
+                        {tool.title}
+                      </h3>
+                      {isFullSpanAnchor && (
+                        <span className="hidden rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-zinc-500 uppercase xl:inline-block">
+                          {tool.category}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-500">
+                      {tool.subtitle}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-zinc-700 group-hover:text-orange-600">
+                <div
+                  className={`mt-5 inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-zinc-700 group-hover:text-orange-600 ${
+                    isFullSpanAnchor ? 'xl:mt-0' : ''
+                  }`}
+                >
                   <span>Open utility</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </div>
